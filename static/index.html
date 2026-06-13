@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YT Downloader</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f0f0f;--surface:#1a1a1a;--surface2:#222;--surface3:#2a2a2a;
+  --border:#2e2e2e;--border2:#3a3a3a;
+  --red:#ff0000;--red-dim:#cc0000;--red-glow:rgba(255,0,0,0.12);
+  --text:#f0f0f0;--text-dim:#999;--text-muted:#555;
+  --green:#22c55e;--yellow:#facc15;--blue:#60a5fa;--orange:#fb923c;
+  --radius:10px;
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;overflow:hidden}
+
+/* ── HEADER ── */
+header{display:flex;align-items:center;gap:12px;padding:14px 24px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
+.logo{width:34px;height:34px;background:var(--red);border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo svg{width:20px;height:20px;fill:white}
+header h1{font-size:16px;font-weight:700}
+.tab-bar{display:flex;gap:4px;margin-left:auto}
+.tab{background:none;border:1px solid transparent;border-radius:7px;color:var(--text-dim);font-size:12px;font-weight:500;font-family:'Inter',sans-serif;padding:6px 14px;cursor:pointer;transition:all .15s}
+.tab:hover{color:var(--text);border-color:var(--border2)}
+.tab.active{background:var(--surface2);border-color:var(--border2);color:var(--text)}
+
+/* ── LAYOUT ── */
+main{flex:1;display:grid;grid-template-columns:380px 1fr;overflow:hidden}
+
+/* ── LEFT PANEL ── */
+.panel-left{padding:20px 18px;border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;gap:16px}
+.section-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:7px}
+
+textarea#urlInput{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-family:'JetBrains Mono',monospace;font-size:12px;padding:10px 12px;resize:none;height:80px;outline:none;transition:border-color .2s;line-height:1.6}
+textarea#urlInput:focus{border-color:var(--red);box-shadow:0 0 0 3px var(--red-glow)}
+textarea#urlInput::placeholder{color:var(--text-muted)}
+
+/* Preview button */
+.btn-preview{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;color:var(--text-dim);font-size:13px;font-weight:500;font-family:'Inter',sans-serif;padding:9px;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:7px}
+.btn-preview:hover{border-color:#555;color:var(--text)}
+.btn-preview svg{width:14px;height:14px}
+
+/* Format grid */
+.format-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.fmt-btn{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text-dim);padding:9px 10px;cursor:pointer;font-size:12px;font-weight:500;font-family:'Inter',sans-serif;text-align:left;transition:all .15s;display:flex;align-items:center;gap:7px}
+.fmt-btn:hover{border-color:#444;color:var(--text)}
+.fmt-btn.active{background:var(--red-glow);border-color:var(--red);color:var(--text)}
+.fmt-btn .badge{margin-left:auto;font-size:10px;font-weight:700;padding:2px 5px;border-radius:4px;background:var(--surface)}
+
+/* Toggles */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;cursor:pointer;transition:border-color .15s}
+.toggle-row:hover{border-color:var(--border2)}
+.toggle-label{font-size:13px;font-weight:500}
+.toggle-sub{font-size:11px;color:var(--text-muted);margin-top:2px}
+.toggle{width:36px;height:20px;background:var(--border);border-radius:10px;position:relative;transition:background .2s;flex-shrink:0}
+.toggle.on{background:var(--red)}
+.toggle::after{content:'';position:absolute;width:14px;height:14px;background:white;border-radius:50%;top:3px;left:3px;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.toggle.on::after{transform:translateX(16px)}
+
+/* Folder */
+.folder-row{display:flex;gap:7px}
+.folder-row input{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:11px;padding:9px 10px;outline:none;transition:border-color .2s}
+.folder-row input:focus{border-color:var(--red)}
+
+/* Download button */
+.btn-download{width:100%;background:var(--red);border:none;border-radius:var(--radius);color:white;font-size:14px;font-weight:700;font-family:'Inter',sans-serif;padding:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;transition:all .2s}
+.btn-download:hover{background:#e00;box-shadow:0 4px 18px rgba(255,0,0,.3)}
+.btn-download:disabled{background:var(--surface2);color:var(--text-muted);cursor:not-allowed;box-shadow:none}
+
+/* ── RIGHT PANEL ── */
+.panel-right{display:flex;flex-direction:column;overflow:hidden}
+
+/* Tab pages */
+.page{display:none;flex:1;flex-direction:column;overflow:hidden}
+.page.active{display:flex}
+
+/* Page header */
+.page-header{padding:16px 20px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.page-header h2{font-size:14px;font-weight:600}
+.btn-sm{background:none;border:1px solid var(--border);border-radius:6px;color:var(--text-dim);font-size:11px;padding:4px 10px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.btn-sm:hover{border-color:#444;color:var(--text)}
+
+/* Jobs list */
+.jobs-list{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+
+/* Empty state */
+.empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--text-muted)}
+.empty-state svg{width:42px;height:42px;opacity:.25}
+.empty-state p{font-size:13px}
+
+/* Job card */
+.job-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;display:flex;flex-direction:column;gap:9px}
+.job-card.active{border-color:var(--red);box-shadow:0 0 0 1px var(--red-glow)}
+.job-card.done{border-color:#1a3a22}
+.job-card.error{border-color:#3a1a1a}
+.job-card.cancelled{border-color:#2a2a2a}
+
+.job-top{display:flex;align-items:flex-start;gap:9px}
+.dot{width:7px;height:7px;border-radius:50%;margin-top:4px;flex-shrink:0}
+.dot.running{background:var(--yellow);animation:pulse 1s infinite}
+.dot.starting{background:var(--blue);animation:pulse 1s infinite}
+.dot.done{background:var(--green)}
+.dot.error{background:var(--red)}
+.dot.cancelled{background:var(--text-muted)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+.job-url{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);word-break:break-all;line-height:1.5;flex:1}
+.job-tag{font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px;flex-shrink:0}
+.job-tag.running{background:rgba(250,204,21,.12);color:var(--yellow)}
+.job-tag.done{background:rgba(34,197,94,.12);color:var(--green)}
+.job-tag.error{background:rgba(255,0,0,.12);color:#ff6b6b}
+.job-tag.starting{background:rgba(96,165,250,.12);color:var(--blue)}
+.job-tag.cancelled{background:rgba(100,100,100,.15);color:var(--text-muted)}
+
+.job-meta{display:flex;gap:12px;align-items:center;font-size:11px;color:var(--text-muted)}
+.job-meta span{display:flex;align-items:center;gap:4px}
+
+.bar-wrap{background:var(--surface2);border-radius:4px;height:5px;overflow:hidden}
+.bar-fill{height:100%;background:linear-gradient(90deg,var(--red),#ff6b6b);border-radius:4px;transition:width .3s ease}
+.bar-fill.done{background:linear-gradient(90deg,var(--green),#4ade80)}
+
+.job-log{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px 10px;max-height:110px;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.7;color:var(--text-dim)}
+
+.job-actions{display:flex;gap:7px}
+.btn-action{background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text-dim);font-size:11px;font-weight:500;font-family:'Inter',sans-serif;padding:5px 10px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:5px}
+.btn-action:hover{border-color:#444;color:var(--text)}
+.btn-action.danger:hover{border-color:#ff4444;color:#ff4444}
+.btn-action svg{width:12px;height:12px}
+
+/* ── PREVIEW MODAL ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:14px;width:680px;max-width:95vw;max-height:85vh;display:flex;flex-direction:column;overflow:hidden}
+.modal-header{padding:18px 20px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-header h3{font-size:15px;font-weight:600}
+.modal-close{background:none;border:none;color:var(--text-dim);font-size:20px;cursor:pointer;padding:0 4px;line-height:1}
+.modal-close:hover{color:var(--text)}
+.modal-body{flex:1;overflow-y:auto;padding:14px 18px}
+.modal-footer{padding:14px 18px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.modal-info{font-size:12px;color:var(--text-muted)}
+
+/* Video list in preview */
+.video-list{display:flex;flex-direction:column;gap:1px}
+.video-item{display:flex;align-items:center;gap:10px;padding:8px 6px;border-radius:7px;transition:background .12s;cursor:pointer}
+.video-item:hover{background:var(--surface2)}
+.video-item.skipped{opacity:.4}
+.vi-check{width:16px;height:16px;border:1.5px solid var(--border2);border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+.video-item:not(.skipped) .vi-check{background:var(--red);border-color:var(--red)}
+.vi-check svg{width:10px;height:10px;fill:white}
+.vi-thumb{width:60px;height:34px;background:var(--surface3);border-radius:5px;object-fit:cover;flex-shrink:0}
+.vi-thumb-placeholder{width:60px;height:34px;background:var(--surface3);border-radius:5px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.vi-thumb-placeholder svg{width:18px;height:18px;opacity:.3}
+.vi-info{flex:1;min-width:0}
+.vi-title{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vi-meta{font-size:11px;color:var(--text-muted);margin-top:2px;display:flex;gap:10px}
+
+/* Loading spinner */
+.spinner{width:28px;height:28px;border:3px solid var(--border2);border-top-color:var(--red);border-radius:50%;animation:spin .8s linear infinite;margin:30px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── HISTORY TAB ── */
+.history-list{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.history-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;display:flex;align-items:center;gap:12px}
+.history-icon{width:32px;height:32px;background:rgba(34,197,94,.1);border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.history-icon svg{width:16px;height:16px;stroke:var(--green)}
+.history-info{flex:1;min-width:0}
+.history-url{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.history-meta{font-size:11px;color:var(--text-muted);margin-top:3px;display:flex;gap:10px}
+.history-actions{display:flex;gap:6px;flex-shrink:0}
+
+/* Scrollbars */
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:#444}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 24 24"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
+  </div>
+  <h1>YouTube Downloader</h1>
+  <div class="tab-bar">
+    <button class="tab active" onclick="switchTab('downloads')">⬇ Downloads</button>
+    <button class="tab" onclick="switchTab('history')">🕓 History</button>
+  </div>
+</header>
+
+<main>
+  <!-- ── LEFT PANEL ── -->
+  <div class="panel-left">
+
+    <div>
+      <div class="section-label">URL</div>
+      <textarea id="urlInput" placeholder="https://www.youtube.com/playlist?list=...&#10;or a single video URL"></textarea>
+    </div>
+
+    <button class="btn-preview" onclick="openPreview()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      Preview playlist &amp; select videos
+    </button>
+
+    <div>
+      <div class="section-label">Video Quality</div>
+      <div class="format-grid" id="fmtGrid">
+        <button class="fmt-btn active" data-fmt="best" onclick="selectFmt(this)">🎬 Best <span class="badge">4K</span></button>
+        <button class="fmt-btn" data-fmt="720p" onclick="selectFmt(this)">📺 HD <span class="badge">720p</span></button>
+        <button class="fmt-btn" data-fmt="480p" onclick="selectFmt(this)">🖥 SD <span class="badge">480p</span></button>
+        <button class="fmt-btn" data-fmt="360p" onclick="selectFmt(this)">📱 Low <span class="badge">360p</span></button>
+      </div>
+    </div>
+
+    <div class="toggle-row" onclick="toggleAudio()">
+      <div>
+        <div class="toggle-label">🎵 Audio Only (MP3)</div>
+        <div class="toggle-sub">Skip video, save as audio</div>
+      </div>
+      <div class="toggle" id="audioToggle"></div>
+    </div>
+
+    <div class="toggle-row" onclick="toggleThumb()">
+      <div>
+        <div class="toggle-label">🖼 Save Thumbnails</div>
+        <div class="toggle-sub">Download cover image (.jpg) for each video</div>
+      </div>
+      <div class="toggle" id="thumbToggle"></div>
+    </div>
+
+    <div>
+      <div class="section-label">Save Folder</div>
+      <div class="folder-row">
+        <input type="text" id="folderInput" placeholder="Default: Downloads\YT-Downloads" />
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:5px">Leave blank to use default folder</div>
+    </div>
+
+    <button class="btn-download" id="dlBtn" onclick="startDownload()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Start Download
+    </button>
+
+  </div>
+
+  <!-- ── RIGHT PANEL ── -->
+  <div class="panel-right">
+
+    <!-- Downloads page -->
+    <div class="page active" id="page-downloads">
+      <div class="page-header">
+        <h2>Active Downloads</h2>
+        <button class="btn-sm" onclick="clearDone()">Clear finished</button>
+      </div>
+      <div class="jobs-list" id="jobsList">
+        <div class="empty-state" id="emptyState">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <p>No downloads yet</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- History page -->
+    <div class="page" id="page-history">
+      <div class="page-header">
+        <h2>Download History</h2>
+        <button class="btn-sm" onclick="clearHistory()">Clear all</button>
+      </div>
+      <div class="history-list" id="historyList">
+        <div class="empty-state" id="historyEmpty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <p>No history yet</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- ── PREVIEW MODAL ── -->
+<div class="modal-overlay" id="previewModal" onclick="closePreviewOnBg(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Playlist Preview</h3>
+      <button class="modal-close" onclick="closePreview()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody">
+      <div class="spinner"></div>
+    </div>
+    <div class="modal-footer">
+      <div class="modal-info" id="modalInfo"></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-sm" onclick="selectAll(true)">Select all</button>
+        <button class="btn-sm" onclick="selectAll(false)">Deselect all</button>
+        <button class="btn-download" style="padding:8px 18px;font-size:13px;width:auto" onclick="downloadFromPreview()">
+          Download selected
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ──
+let audioOnly = false;
+let saveThumb = false;
+let selectedFmt = 'best';
+let jobs = {};
+let pollers = {};
+let previewVideos = [];   // full list from server
+let skippedSet = new Set(); // indices (1-based) to skip
+
+// ── Tab switching ──
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['downloads','history'][i] === name));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (name === 'history') loadHistory();
+}
+
+// ── Format ──
+function selectFmt(btn) {
+  document.querySelectorAll('.fmt-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedFmt = btn.dataset.fmt;
+}
+
+function toggleAudio() {
+  audioOnly = !audioOnly;
+  document.getElementById('audioToggle').classList.toggle('on', audioOnly);
+  document.getElementById('fmtGrid').style.opacity = audioOnly ? '.4' : '1';
+  document.getElementById('fmtGrid').style.pointerEvents = audioOnly ? 'none' : '';
+}
+
+function toggleThumb() {
+  saveThumb = !saveThumb;
+  document.getElementById('thumbToggle').classList.toggle('on', saveThumb);
+}
+
+// ── Preview modal ──
+async function openPreview() {
+  const url = document.getElementById('urlInput').value.trim();
+  if (!url) { pulse(document.getElementById('urlInput')); return; }
+
+  document.getElementById('previewModal').classList.add('open');
+  document.getElementById('modalTitle').textContent = 'Loading playlist...';
+  document.getElementById('modalBody').innerHTML = '<div class="spinner"></div>';
+  document.getElementById('modalInfo').textContent = '';
+  skippedSet.clear();
+
+  try {
+    const res = await fetch('/api/preview', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({url})
+    });
+    const data = await res.json();
+    previewVideos = data.videos || [];
+    renderPreview();
+  } catch(e) {
+    document.getElementById('modalBody').innerHTML = '<p style="color:#ff6b6b;padding:20px">❌ Failed to fetch playlist info.</p>';
+  }
+}
+
+function renderPreview() {
+  const videos = previewVideos;
+  document.getElementById('modalTitle').textContent = `Playlist Preview — ${videos.length} video${videos.length!==1?'s':''}`;
+
+  let totalSize = 0;
+  let hasSize = false;
+  videos.forEach(v => { if(v.filesize){ totalSize += v.filesize; hasSize = true; } });
+
+  const selectedCount = videos.length - skippedSet.size;
+  document.getElementById('modalInfo').textContent =
+    `${selectedCount} of ${videos.length} selected` +
+    (hasSize ? ` · ~${fmtSize(totalSize)}` : '');
+
+  if (!videos.length) {
+    document.getElementById('modalBody').innerHTML = '<p style="color:var(--text-muted);padding:20px;text-align:center">No videos found. Make sure the playlist is public.</p>';
+    return;
+  }
+
+  const html = `<div class="video-list">${videos.map((v,i) => {
+    const idx = i + 1;
+    const skipped = skippedSet.has(idx);
+    const dur = v.duration ? fmtDuration(v.duration) : '';
+    const size = v.filesize ? fmtSize(v.filesize) : '';
+    const meta = [dur, size, v.uploader].filter(Boolean).join(' · ');
+    const thumb = v.thumbnail
+      ? `<img class="vi-thumb" src="${esc(v.thumbnail)}" loading="lazy" onerror="this.style.display='none'">`
+      : `<div class="vi-thumb-placeholder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>`;
+    return `<div class="video-item${skipped?' skipped':''}" data-idx="${idx}" onclick="toggleVideo(${idx})">
+      <div class="vi-check">${!skipped?'<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" stroke="white" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}</div>
+      ${thumb}
+      <div class="vi-info">
+        <div class="vi-title">${esc(v.title)}</div>
+        ${meta ? `<div class="vi-meta"><span>${esc(meta)}</span></div>` : ''}
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+
+  document.getElementById('modalBody').innerHTML = html;
+}
+
+function toggleVideo(idx) {
+  if (skippedSet.has(idx)) skippedSet.delete(idx);
+  else skippedSet.add(idx);
+  renderPreview();
+}
+
+function selectAll(select) {
+  skippedSet.clear();
+  if (!select) previewVideos.forEach((_,i) => skippedSet.add(i+1));
+  renderPreview();
+}
+
+function closePreview() {
+  document.getElementById('previewModal').classList.remove('open');
+}
+function closePreviewOnBg(e) {
+  if (e.target === document.getElementById('previewModal')) closePreview();
+}
+
+async function downloadFromPreview() {
+  closePreview();
+  await startDownload(true);
+}
+
+// ── Start download ──
+async function startDownload(fromPreview = false) {
+  const url = document.getElementById('urlInput').value.trim();
+  if (!url) { pulse(document.getElementById('urlInput')); return; }
+
+  const rawFolder = document.getElementById('folderInput').value.trim();
+  const skipArr = fromPreview ? [...skippedSet] : [];
+
+  const btn = document.getElementById('dlBtn');
+  btn.disabled = true;
+  btn.textContent = 'Starting...';
+
+  try {
+    const res = await fetch('/api/download', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        url,
+        format: selectedFmt,
+        folder: rawFolder,
+        audio_only: audioOnly,
+        save_thumb: saveThumb,
+        skip_indices: skipArr,
+        total_videos: fromPreview ? previewVideos.length : 0
+      })
+    });
+    const data = await res.json();
+    if (data.job_id) {
+      addJobCard(data.job_id, url, rawFolder);
+      pollJob(data.job_id);
+      document.getElementById('urlInput').value = '';
+      document.getElementById('emptyState').style.display = 'none';
+      switchTab('downloads');
+    }
+  } catch(e) {
+    alert('Cannot connect to server. Make sure server.py is running.');
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Start Download`;
+}
+
+// ── Job cards ──
+function addJobCard(jobId, url, folder) {
+  jobs[jobId] = {url, folder};
+  const card = document.createElement('div');
+  card.className = 'job-card active';
+  card.id = 'job-' + jobId;
+  card.innerHTML = `
+    <div class="job-top">
+      <div class="dot starting" id="dot-${jobId}"></div>
+      <div class="job-url">${esc(url)}</div>
+      <span class="job-tag starting" id="tag-${jobId}">Starting</span>
+    </div>
+    <div class="job-meta" id="meta-${jobId}">
+      <span>⏳ Initializing...</span>
+    </div>
+    <div class="bar-wrap"><div class="bar-fill" id="bar-${jobId}" style="width:0%"></div></div>
+    <div class="job-log" id="log-${jobId}"></div>
+    <div class="job-actions">
+      <button class="btn-action danger" id="cancel-${jobId}" onclick="cancelJob('${jobId}')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+        Cancel
+      </button>
+    </div>`;
+  document.getElementById('jobsList').prepend(card);
+}
+
+function pollJob(jobId) {
+  if (pollers[jobId]) clearInterval(pollers[jobId]);
+  pollers[jobId] = setInterval(async () => {
+    try {
+      const res = await fetch('/api/status?job_id=' + jobId);
+      const data = await res.json();
+      updateJobCard(jobId, data);
+      if (['done','error','cancelled'].includes(data.status)) {
+        clearInterval(pollers[jobId]);
+      }
+    } catch(e) {}
+  }, 600);
+}
+
+function updateJobCard(jobId, data) {
+  const card = document.getElementById('job-' + jobId);
+  if (!card) return;
+
+  const status = data.status;
+  const progress = data.progress || 0;
+
+  document.getElementById('dot-' + jobId).className = 'dot ' + status;
+  const tag = document.getElementById('tag-' + jobId);
+  tag.className = 'job-tag ' + status;
+  tag.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+
+  card.className = 'job-card' +
+    (status === 'running' || status === 'starting' ? ' active' : '') +
+    (status === 'done' ? ' done' : '') +
+    (status === 'error' ? ' error' : '') +
+    (status === 'cancelled' ? ' cancelled' : '');
+
+  const bar = document.getElementById('bar-' + jobId);
+  bar.style.width = progress + '%';
+  bar.className = 'bar-fill' + (status === 'done' ? ' done' : '');
+
+  // Meta row
+  const meta = document.getElementById('meta-' + jobId);
+  if (status === 'done') {
+    const folder = data.folder || jobs[jobId]?.folder || '';
+    meta.innerHTML = `<span>✅ ${data.done || 0} file(s) downloaded</span>
+      ${folder ? `<button class="btn-action" style="margin-left:auto" onclick="openFolder('${esc(folder)}')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        Open folder
+      </button>` : ''}`;
+  } else if (status === 'error') {
+    meta.innerHTML = `<span style="color:#ff6b6b">❌ Failed</span>`;
+  } else if (status === 'cancelled') {
+    meta.innerHTML = `<span>🚫 Cancelled</span>`;
+  } else {
+    const file = data.current_file ? data.current_file.substring(0,40) + (data.current_file.length > 40 ? '…' : '') : '';
+    const size = data.current_size ? ` · ~${data.current_size}` : '';
+    meta.innerHTML = `<span>${progress > 0 ? progress.toFixed(1)+'%' : '⏳'} ${file}${size}</span>`;
+  }
+
+  // Hide cancel button when done
+  const cancelBtn = document.getElementById('cancel-' + jobId);
+  if (cancelBtn && ['done','error','cancelled'].includes(status)) {
+    cancelBtn.style.display = 'none';
+  }
+
+  // Log
+  const log = document.getElementById('log-' + jobId);
+  if (data.log && data.log.length) {
+    log.innerHTML = data.log.map(l => `<span style="display:block">${esc(l)}</span>`).join('');
+    log.scrollTop = log.scrollHeight;
+  }
+}
+
+async function cancelJob(jobId) {
+  await fetch('/api/cancel', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({job_id: jobId})
+  });
+}
+
+async function openFolder(folder) {
+  await fetch('/api/open-folder?path=' + encodeURIComponent(folder));
+}
+
+function clearDone() {
+  document.querySelectorAll('.job-card.done,.job-card.error,.job-card.cancelled').forEach(c => c.remove());
+  if (!document.querySelectorAll('.job-card').length) {
+    document.getElementById('emptyState').style.display = '';
+  }
+}
+
+// ── History ──
+async function loadHistory() {
+  try {
+    const res = await fetch('/api/history');
+    const items = await res.json();
+    const list = document.getElementById('historyList');
+    const empty = document.getElementById('historyEmpty');
+    if (!items.length) {
+      list.innerHTML = '';
+      list.appendChild(empty);
+      empty.style.display = '';
+      return;
+    }
+    empty.style.display = 'none';
+    list.innerHTML = items.map((h, i) => `
+      <div class="history-card">
+        <div class="history-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div class="history-info">
+          <div class="history-url">${esc(h.url)}</div>
+          <div class="history-meta">
+            <span>📁 ${esc(h.folder || 'Default folder')}</span>
+            <span>🎬 ${h.files_downloaded || 0} files</span>
+            <span>🕓 ${esc(h.timestamp || '')}</span>
+          </div>
+        </div>
+        <div class="history-actions">
+          <button class="btn-action" data-url="${esc(h.url)}" data-folder="${esc(h.folder||'')}" onclick="redownloadBtn(this)">↺ Again</button>
+          ${h.folder ? `<button class="btn-action" data-folder="${esc(h.folder)}" onclick="openFolderBtn(this)">📂 Open</button>` : ''}
+        </div>
+      </div>`).join('');
+  } catch(e) { console.error(e); }
+}
+
+function redownloadBtn(btn) {
+  redownload(btn.dataset.url, btn.dataset.folder);
+}
+function openFolderBtn(btn) {
+  openFolder(btn.dataset.folder);
+}
+
+async function clearHistory() {
+  await fetch('/api/clear-history', {method:'POST'});
+  loadHistory();
+}
+
+function redownload(url, folder) {
+  document.getElementById('urlInput').value = url;
+  if (folder) document.getElementById('folderInput').value = folder;
+  switchTab('downloads');
+}
+
+// ── Helpers ──
+function fmtSize(b) {
+  if (!b) return '?';
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+  if (b < 1073741824) return (b/1048576).toFixed(1) + ' MB';
+  return (b/1073741824).toFixed(2) + ' GB';
+}
+function fmtDuration(s) {
+  s = Math.floor(s);
+  const h = Math.floor(s/3600), m = Math.floor((s%3600)/60), sec = s%60;
+  if (h) return `${h}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+  return `${m}:${String(sec).padStart(2,'0')}`;
+}
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function pulse(el) {
+  el.style.borderColor = 'var(--red)';
+  el.style.boxShadow = '0 0 0 3px var(--red-glow)';
+  setTimeout(() => { el.style.borderColor=''; el.style.boxShadow=''; }, 2000);
+}
+
+// Ctrl+Enter to download
+document.getElementById('urlInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.ctrlKey) startDownload();
+});
+</script>
+</body>
+</html>
